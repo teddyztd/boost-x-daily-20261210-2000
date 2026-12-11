@@ -18,6 +18,22 @@ function main(): number {
     return 1;
   }
 
+  // Sanity-check the entry before handing it in: it must be a JSON
+  // object whose "posts" field is an array of URL strings. The bytes
+  // themselves are still copied verbatim below.
+  try {
+    const parsed: unknown = JSON.parse(payload.toString("utf8"));
+    const posts = (parsed as { posts?: unknown }).posts;
+    if (!Array.isArray(posts) || posts.some((p) => typeof p !== "string")) {
+      console.error(`${sourcePath}: expected {"posts": ["<url>", ...]}`);
+      return 1;
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`${sourcePath} is not valid JSON: ${message}`);
+    return 1;
+  }
+
   mkdirSync(outputDir, { recursive: true });
   writeFileSync(join(outputDir, "POSTS.json"), payload);
   return 0;
